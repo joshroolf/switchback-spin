@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>Switchback Spin v11 - Mobile Edition</title>
+  <style>
+    * { 
+      box-sizing: border-box; 
+      margin: 0; 
+      padding: 0; 
+      user-select: none; 
+      -webkit-user-select: none;
+      touch-action: none;
+    }
+    html, body {
+      width: 100%;
+      height: 100%;
+      background: #090510;
+      color: #fff;
+      font-family: 'Press Start 2P', 'Courier New', monospace;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: fixed;
+    }
+    #game-container {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+      max-width: 420px;
+      max-height: 720px;
+      background: #140b20;
+      border: 2px solid #8a40ff;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 0 30px rgba(138, 64, 255, 0.4);
+    }
+    canvas { 
+      width: 100%; 
+      height: 100%; 
+      display: block; 
+      image-rendering: pixelated; 
+      touch-action: none;
+    }
+    
+    .ui-overlay {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: none;
+      padding: 10px;
+      z-index: 5;
+    }
+    .hud {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: rgba(14, 8, 24, 0.88);
+      border: 2px solid #5e2ca5;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 8px;
+      text-transform: uppercase;
+    }
+    .hud-val { color: #facc15; }
+
+    .health-container {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(14, 8, 24, 0.88);
+      border: 2px solid #5e2ca5;
+      border-radius: 8px;
+      padding: 6px 10px;
+      font-size: 8px;
+    }
+    .health-bar-outer {
+      flex: 1;
+      height: 10px;
+      background: #2a1124;
+      border: 1px solid #ff4444;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .health-bar-inner {
+      height: 100%;
+      width: 100%;
+      background: #22c55e;
+      transition: width 0.15s ease-out;
+    }
+
+    .audio-btn {
+      position: absolute;
+      bottom: 12px;
+      right: 12px;
+      z-index: 10;
+      background: rgba(14, 8, 24, 0.85);
+      border: 2px solid #8a40ff;
+      color: #facc15;
+      padding: 6px 10px;
+      font-size: 8px;
+      font-family: inherit;
+      border-radius: 6px;
+      cursor: pointer;
+    }
+    
+    .screen {
+      position: absolute;
+      inset: 0;
+      background: #140b20;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      text-align: center;
+      pointer-events: auto;
+      z-index: 20;
+    }
+    .hidden { display: none !important; }
+    
+    .title-banner {
+      font-size: 18px;
+      color: #8a40ff;
+      text-shadow: 3px 3px 0 #000;
+      margin-bottom: 4px;
+    }
+    .sub-banner {
+      font-size: 8px;
+      color: #facc15;
+      letter-spacing: 2px;
+      margin-bottom: 20px;
+    }
+    .controls-card {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid #5e2ca5;
+      border-radius: 8px;
+      padding: 12px;
+      width: 100%;
+      margin-bottom: 20px;
+      font-size: 8px;
+      line-height: 1.6;
+      color: #d8c7ff;
+      text-align: left;
+    }
+    .btn {
+      background: #5e2ca5;
+      color: #fff;
+      border: 2px solid #8a40ff;
+      padding: 12px 24px;
+      font-size: 10px;
+      font-weight: bold;
+      font-family: inherit;
+      border-radius: 8px;
+      cursor: pointer;
+      text-transform: uppercase;
+      box-shadow: 0 4px 0 #3a196b;
+    }
+    .btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #3a196b; }
+    
+    .stat-box {
+      background: rgba(255,255,255,0.05);
+      border: 1px dashed #8a40ff;
+      padding: 12px;
+      border-radius: 6px;
+      width: 100%;
+      margin: 12px 0;
+      font-size: 9px;
+      line-height: 1.6;
+    }
+
+    /* MOBILE ON-SCREEN CONTROLS */
+    .mobile-controls {
+      position: absolute;
+      bottom: 10px;
+      left: 10px;
+      right: 10px;
+      height: 120px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      pointer-events: none;
+      z-index: 8;
+    }
+    .touch-btn-group {
+      display: flex;
+      gap: 10px;
+      pointer-events: auto;
+    }
+    .touch-btn {
+      width: 58px;
+      height: 58px;
+      background: rgba(138, 64, 255, 0.25);
+      border: 2px solid rgba(138, 64, 255, 0.6);
+      border-radius: 50%;
+      color: #fff;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      user-select: none;
+    }
+    .touch-btn:active {
+      background: rgba(250, 204, 21, 0.5);
+      border-color: #facc15;
+    }
+    @media (min-width: 768px) {
+      .mobile-controls { display: none; }
+    }
+  </style>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<div id="game-container">
+  <canvas id="canvas" width="360" height="660"></canvas>
+  
+  <div class="ui-overlay">
+    <div class="hud">
+      <div>SCORE: <span id="score" class="hud-val">0</span></div>
+      <div>TIME: <span id="time" class="hud-val">30s</span></div>
+    </div>
+    <div class="health-container">
+      <span>HP</span>
+      <div class="health-bar-outer">
+        <div id="health-fill" class="health-bar-inner"></div>
+      </div>
+      <span id="health-text" style="color:#22c55e;">100%</span>
+    </div>
+  </div>
+
+  <button class="audio-btn" id="audio-toggle" onclick="toggleAudio()">MUSIC: ON</button>
+
+  <!-- ON-SCREEN MOBILE CONTROLS -->
+  <div class="mobile-controls">
+    <div class="touch-btn-group">
+      <div class="touch-btn" id="btn-left">◀</div>
+      <div class="touch-btn" id="btn-right">▶</div>
+    </div>
+    <div class="touch-btn-group">
+      <div class="touch-btn" id="btn-brake">▼</div>
+      <div class="touch-btn" id="btn-jump" style="border-color:#facc15; color:#facc15;">▲</div>
+    </div>
+  </div>
+
+  <div id="start-screen" class="screen">
+    <div class="title-banner">SWITCHBACK SPIN</div>
+    <div class="sub-banner">PIKES PEAK OUTDOORS</div>
+
+    <div class="controls-card">
+      <p style="color:#facc15; margin-bottom: 6px;"><b>TOUCH & KEYBOARD CONTROLS:</b></p>
+      <p>• <b>Steer:</b> Swipe Left/Right or A/D Keys</p>
+      <p>• <b>Jump:</b> Swipe Up, ▲ Button, or Space</p>
+      <p>• <b>Brake:</b> Swipe Down, ▼ Button, or S Key</p>
+    </div>
+
+    <button class="btn" onclick="startGame()">START RIDE</button>
+  </div>
+
+  <div id="end-screen" class="screen hidden">
+    <div id="end-title" class="title-banner">RUN COMPLETE!</div>
+    <div class="stat-box">
+      <p>FLOW SCORE: <b id="final-score" style="color:#facc15;">0</b></p>
+      <p>IMPACTS: <b id="final-rocks" style="color:#ff5555;">0</b></p>
+      <p>TRAIL RANK: <b id="final-rank" style="color:#8a40ff;">Autumn Cruiser</b></p>
+    </div>
+    <button class="btn" onclick="startGame()" style="margin-bottom: 10px;">RIDE AGAIN</button>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('canvas');
+const ctx = canvas.getContext('2d');
+ctx.imageSmoothingEnabled = false;
+
+// PREVENT DEFAULT TOUCH SCROLLING GLOBALLY
+document.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+
+// WEB AUDIO ENGINE SETUP
+let audioCtx = null;
+let soundEnabled = true;
+let musicInterval = null;
+
+function initAudio() {
+  if (!audioCtx) {
+    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+  if (audioCtx.state === 'suspended') {
+    audioCtx.resume();
+  }
+}
+
+function playJumpSound() {
+  if (!soundEnabled || !audioCtx) return;
+  let osc = audioCtx.createOscillator();
+  let gain = audioCtx.createGain();
+  
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(220, audioCtx.currentTime);
+  osc.frequency.exponentialRampToValueAtTime(580, audioCtx.currentTime + 0.18);
+
+  gain.gain.setValueAtTime(0.08, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.18);
+
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start();
+  osc.stop(audioCtx.currentTime + 0.18);
+}
+
+function playCoinSound() {
+  if (!soundEnabled || !audioCtx) return;
+  let osc = audioCtx.createOscillator();
+  let gain = audioCtx.createGain();
+
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(987.77, audioCtx.currentTime);
+  osc.frequency.setValueAtTime(1318.51, audioCtx.currentTime + 0.08);
+
+  gain.gain.setValueAtTime(0.07, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.22);
+
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start();
+  osc.stop(audioCtx.currentTime + 0.22);
+}
+
+function playCrashSound() {
+  if (!soundEnabled || !audioCtx) return;
+  let osc = audioCtx.createOscillator();
+  let gain = audioCtx.createGain();
+
+  osc.type = 'sawtooth';
+  osc.frequency.setValueAtTime(140, audioCtx.currentTime);
+  osc.frequency.exponentialRampToValueAtTime(30, audioCtx.currentTime + 0.25);
+
+  gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.25);
+
+  osc.connect(gain);
+  gain.connect(audioCtx.destination);
+  osc.start();
+  osc.stop(audioCtx.currentTime + 0.25);
+}
+
+// FOLKY WESTERN MUSIC LOOP ENGINE
+let musicStep = 0;
+const westernBass = [110, 164.81, 110, 164.81, 98, 146.83, 87.31, 130.81]; 
+const westernWhistle = [440, 523.25, 659.25, 587.33, 440, 392, 440, 523.25, 659.25, 783.99, 659.25, 587.33, 523.25, 440, 392, 440];
+
+function playFolkyTechnoStep() {
+  if (!soundEnabled || !audioCtx || gameState !== 'PLAYING') return;
+
+  let now = audioCtx.currentTime;
+
+  let bassOsc = audioCtx.createOscillator();
+  let bassGain = audioCtx.createGain();
+  bassOsc.type = 'triangle';
+  bassOsc.frequency.setValueAtTime(westernBass[musicStep % westernBass.length], now);
+  bassGain.gain.setValueAtTime(0.045, now);
+  bassGain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+  bassOsc.connect(bassGain);
+  bassGain.connect(audioCtx.destination);
+  bassOsc.start(now);
+  bassOsc.stop(now + 0.16);
+
+  if (musicStep % 2 === 1) {
+    let woodOsc = audioCtx.createOscillator();
+    let woodGain = audioCtx.createGain();
+    woodOsc.type = 'sine';
+    woodOsc.frequency.setValueAtTime(musicStep % 4 === 1 ? 600 : 450, now);
+    woodGain.gain.setValueAtTime(0.02, now);
+    woodGain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+    woodOsc.connect(woodGain);
+    woodGain.connect(audioCtx.destination);
+    woodOsc.start(now);
+    woodOsc.stop(now + 0.04);
+  }
+
+  if (musicStep % 2 === 0) {
+    let whistleOsc = audioCtx.createOscillator();
+    let whistleGain = audioCtx.createGain();
+    whistleOsc.type = 'sine';
+    
+    let noteFreq = westernWhistle[(musicStep / 2) % westernWhistle.length];
+    whistleOsc.frequency.setValueAtTime(noteFreq * 0.98, now);
+    whistleOsc.frequency.exponentialRampToValueAtTime(noteFreq, now + 0.06);
+
+    whistleGain.gain.setValueAtTime(0.001, now);
+    whistleGain.gain.linearRampToValueAtTime(0.03, now + 0.04);
+    whistleGain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+
+    whistleOsc.connect(whistleGain);
+    whistleGain.connect(audioCtx.destination);
+    whistleOsc.start(now);
+    whistleOsc.stop(now + 0.28);
+  }
+
+  if (musicStep % 8 === 4) {
+    let slideOsc = audioCtx.createOscillator();
+    let slideGain = audioCtx.createGain();
+    slideOsc.type = 'sawtooth';
+    slideOsc.frequency.setValueAtTime(329.63, now); 
+    slideOsc.frequency.exponentialRampToValueAtTime(392.00, now + 0.22); 
+
+    slideGain.gain.setValueAtTime(0.001, now);
+    slideGain.gain.linearRampToValueAtTime(0.018, now + 0.08);
+    slideGain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+
+    slideOsc.connect(slideGain);
+    slideGain.connect(audioCtx.destination);
+    slideOsc.start(now);
+    slideOsc.stop(now + 0.24);
+  }
+
+  musicStep++;
+}
+
+function startMusic() {
+  clearInterval(musicInterval);
+  musicStep = 0;
+  musicInterval = setInterval(playFolkyTechnoStep, 175);
+}
+
+function toggleAudio() {
+  soundEnabled = !soundEnabled;
+  document.getElementById('audio-toggle').innerText = soundEnabled ? 'MUSIC: ON' : 'MUSIC: OFF';
+}
+
+// GAME STATE ENGINE
+let gameState = 'START';
+let score = 0, timeLeft = 30, gameTimer, rockHits = 0, playerHealth = 100;
+let keys = {}, touchStartX = 0, touchStartY = 0, touchCurrentX = 0, isSwiping = false;
+let distanceTraveled = 0;
+
+let player = {
+  x: 180, y: 520, z: 0, vx: 0, speed: 2.6, jumpVel: 0,
+  screenShake: 0, flashRed: 0, leanAngle: 0, pedalAngle: 0
+};
+
+const horizonY = 190;
+let trackCurve = 0, trackCurveTarget = 0;
+let obstacles = [], trees = [], birds = [], goats = [], popups = [], grassTufts = [];
+let clouds = [
+  {x: 10, y: 30, speed: 0.12, scale: 1.3},
+  {x: 170, y: 50, speed: 0.08, scale: 1.6},
+  {x: 290, y: 20, speed: 0.15, scale: 1.0}
+];
+
+// Flat 8-bit palette variants for retro trees
+const treeColors = ['#15803d', '#166534', '#facc15', '#ea580c', '#b91c1c', '#ca8a04', '#22c55e', '#d97706'];
+
+for (let i = 0; i < 70; i++) {
+  grassTufts.push({
+    x: Math.random() * canvas.width,
+    y: horizonY + Math.random() * (canvas.height - horizonY),
+    size: 2 + Math.random() * 3,
+    color: Math.random() < 0.6 ? '#22471b' : (Math.random() < 0.8 ? '#2e5924' : '#eab308')
+  });
+}
+
+function startGame() {
+  initAudio();
+  gameState = 'PLAYING';
+  score = 0; timeLeft = 30; rockHits = 0; playerHealth = 100; distanceTraveled = 0;
+  player.x = 180; player.z = 0; player.vx = 0; player.speed = 2.6; player.screenShake = 0; player.flashRed = 0;
+  obstacles = []; trees = []; birds = []; goats = []; popups = [];
+  
+  goats.push({x: 140, y: horizonY - 82, vx: 0.06, bounds: [125, 155]});
+  goats.push({x: 215, y: horizonY - 60, vx: -0.05, bounds: [200, 230]});
+
+  for (let i = 0; i < 60; i++) spawnTree(horizonY + Math.random() * (canvas.height - horizonY));
+
+  updateHealthUI();
+  startMusic();
+
+  document.getElementById('start-screen').classList.add('hidden');
+  document.getElementById('end-screen').classList.add('hidden');
+
+  clearInterval(gameTimer);
+  gameTimer = setInterval(() => {
+    if (gameState === 'PLAYING') {
+      timeLeft--;
+      if (timeLeft <= 0) endGame(false);
+    }
+  }, 1000);
+
+  requestAnimationFrame(loop);
+}
+
+function spawnTree(spawnY) {
+  let offset = (Math.random() < 0.5 ? -1 : 1) * (0.5 + Math.random() * 1.3);
+  let types = ['tall_pine', 'short_pine', 'round_aspen', 'bush', 'birch', 'oak', 'pine_dead'];
+  trees.push({
+    xOffset: offset,
+    y: spawnY || horizonY,
+    color: treeColors[Math.floor(Math.random() * treeColors.length)],
+    type: types[Math.floor(Math.random() * types.length)],
+    scaleMult: 0.8 + Math.random() * 0.8
+  });
+}
+
+function updateHealthUI() {
+  let pct = Math.max(0, playerHealth);
+  document.getElementById('health-fill').style.width = pct + '%';
+  let txt = document.getElementById('health-text');
+  txt.innerText = Math.round(pct) + '%';
+  if (pct > 50) txt.style.color = '#22c55e';
+  else if (pct > 25) txt.style.color = '#facc15';
+  else txt.style.color = '#ff5555';
+}
+
+// KEYBOARD LISTENERS
+window.addEventListener('keydown', e => keys[e.key] = true);
+window.addEventListener('keyup', e => keys[e.key] = false);
+
+// ON-SCREEN BUTTON EVENT LISTENERS
+const bindTouchBtn = (id, keyName) => {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.addEventListener('touchstart', (e) => { e.preventDefault(); keys[keyName] = true; }, {passive: false});
+  el.addEventListener('touchend', (e) => { e.preventDefault(); keys[keyName] = false; }, {passive: false});
+};
+
+bindTouchBtn('btn-left', 'ArrowLeft');
+bindTouchBtn('btn-right', 'ArrowRight');
+bindTouchBtn('btn-brake', 'ArrowDown');
+bindTouchBtn('btn-jump', ' ');
+
+// TOUCH & SWIPE CONTROLS
+window.addEventListener('touchstart', e => {
+  if (e.target.closest('.touch-btn') || e.target.closest('.btn') || e.target.closest('.audio-btn')) return;
+  isSwiping = true;
+  touchStartX = e.touches[0].clientX;
+  touchStartY = e.touches[0].clientY;
+  touchCurrentX = touchStartX;
+}, {passive: false});
+
+window.addEventListener('touchmove', e => {
+  if (!isSwiping) return;
+  touchCurrentX = e.touches[0].clientX;
+  let dx = touchCurrentX - touchStartX;
+
+  // Horizontal Swipe Steering
+  if (dx < -12) {
+    keys['ArrowLeft'] = true;
+    keys['ArrowRight'] = false;
+  } else if (dx > 12) {
+    keys['ArrowRight'] = true;
+    keys['ArrowLeft'] = false;
+  } else {
+    keys['ArrowLeft'] = false;
+    keys['ArrowRight'] = false;
+  }
+}, {passive: false});
+
+window.addEventListener('touchend', e => {
+  if (!isSwiping) return;
+  isSwiping = false;
+  keys['ArrowLeft'] = false;
+  keys['ArrowRight'] = false;
+
+  let dx = e.changedTouches[0].clientX - touchStartX;
+  let dy = e.changedTouches[0].clientY - touchStartY;
+
+  // Vertical Swipes for Jump and Brake
+  if (dy < -30 && Math.abs(dy) > Math.abs(dx)) { 
+    if (player.z === 0) {
+      player.jumpVel = 11; 
+      playJumpSound(); 
+    }
+  } else if (dy > 30 && Math.abs(dy) > Math.abs(dx)) {
+    player.speed = Math.max(1.8, player.speed - 0.8);
+  }
+}, {passive: false});
+
+function update() {
+  if (gameState !== 'PLAYING') return;
+
+  distanceTraveled += player.speed * 0.15;
+
+  if (player.screenShake > 0) player.screenShake--;
+  if (player.flashRed > 0) player.flashRed--;
+
+  if (keys['ArrowLeft'] || keys['a']) { player.vx -= 0.65; player.leanAngle = -0.22; }
+  else if (keys['ArrowRight'] || keys['d']) { player.vx += 0.65; player.leanAngle = 0.22; }
+  else { player.leanAngle *= 0.82; }
+
+  if ((keys['ArrowUp'] || keys['w'] || keys[' ']) && player.z === 0) {
+    player.jumpVel = 11;
+    playJumpSound();
+  }
+  if (keys['ArrowDown'] || keys['s']) player.speed = Math.max(1.8, player.speed - 0.1);
+  else player.speed = Math.min(3.8, player.speed + 0.01);
+
+  player.x += player.vx;
+  player.vx *= 0.82;
+  player.x = Math.max(60, Math.min(canvas.width - 60, player.x));
+  player.pedalAngle += player.speed * 0.08;
+
+  if (player.z > 0 || player.jumpVel > 0) {
+    player.z += player.jumpVel;
+    player.jumpVel -= 0.75;
+    if (player.z <= 0) { player.z = 0; player.jumpVel = 0; }
+    score += 1;
+  }
+
+  if (Math.random() < 0.02) trackCurveTarget = (Math.random() - 0.5) * 1.5;
+  trackCurve += (trackCurveTarget - trackCurve) * 0.03;
+
+  clouds.forEach(c => { c.x += c.speed; if (c.x > canvas.width + 60) c.x = -60; });
+
+  if (Math.random() < 0.028) {
+    let rand = Math.random();
+    let type = rand < 0.60 ? 'coin' : (rand < 0.82 ? 'jump' : (rand < 0.92 ? 'rock' : 'pothole'));
+    obstacles.push({ xOffset: (Math.random() - 0.5) * 0.65, y: horizonY, type: type });
+  }
+
+  if (Math.random() < 0.82) spawnTree(horizonY);
+
+  trees.forEach(t => t.y += player.speed);
+  trees = trees.filter(t => t.y < canvas.height + 120);
+
+  grassTufts.forEach(g => {
+    g.y += player.speed;
+    if (g.y > canvas.height) { g.y = horizonY; g.x = Math.random() * canvas.width; }
+  });
+
+  popups.forEach(p => { p.y -= 1.2; p.alpha -= 0.03; });
+  popups = popups.filter(p => p.alpha > 0);
+
+  obstacles.forEach((o, i) => {
+    o.y += player.speed;
+    let progress = (o.y - horizonY) / (canvas.height - horizonY);
+    let currentTrackWidth = 20 + progress * 220;
+    let currentTrackCenterX = canvas.width / 2 + Math.sin(o.y * 0.01) * trackCurve * 30;
+    let obstacleScreenX = currentTrackCenterX + (o.xOffset * currentTrackWidth);
+
+    if (o.y >= player.y - 14 && o.y <= player.y + 16) {
+      if (Math.abs(obstacleScreenX - player.x) < 20) {
+        if (o.type === 'rock' || o.type === 'pothole') {
+          if (player.z < 8) {
+            playCrashSound();
+            player.screenShake = 10;
+            player.flashRed = 6;
+            player.speed = 2.0;
+            rockHits++;
+            playerHealth -= (o.type === 'rock' ? 12 : 8);
+            updateHealthUI();
+            score = Math.max(0, score - 40);
+            popups.push({ text: o.type === 'rock' ? '-ROCK IMPACT' : '-POTHOLE DAMAGE', x: player.x, y: player.y - 25, alpha: 1, color: '#ff5555' });
+            obstacles.splice(i, 1);
+            if (playerHealth <= 0) endGame(true);
+          }
+        } else if (o.type === 'jump') {
+          if (player.z === 0) { player.jumpVel = 12; playJumpSound(); }
+          score += 200;
+          popups.push({ text: '+200 AIRTIME!', x: player.x, y: player.y - 30, alpha: 1, color: '#facc15' });
+          obstacles.splice(i, 1);
+        } else if (o.type === 'coin') {
+          playCoinSound();
+          score += 50;
+          popups.push({ text: '+50 points', x: player.x, y: player.y - 20, alpha: 1, color: '#8a40ff' });
+          obstacles.splice(i, 1);
+        }
+      }
+    }
+  });
+
+  obstacles = obstacles.filter(o => o.y < canvas.height + 30);
+  score += Math.round(player.speed * 0.1);
+
+  document.getElementById('score').innerText = score;
+  document.getElementById('time').innerText = timeLeft + 's';
+}
+
+// RETRO FLAT SHADED TREES WITH EXPANDED VARIETY
+function drawDetailedTree(x, y, scale, color, type, mult) {
+  ctx.save();
+  ctx.translate(Math.round(x), Math.round(y));
+  let s = scale * mult;
+
+  // Flat retro shadow
+  ctx.fillStyle = '#051006';
+  ctx.fillRect(-8 * s, -1 * s, 16 * s, 3 * s);
+
+  if (type === 'tall_pine') {
+    ctx.fillStyle = '#27170c';
+    ctx.fillRect(-2 * s, -12 * s, 4 * s, 14 * s);
+    for (let i = 0; i < 4; i++) {
+      let tierY = -10 * s - (i * 12 * s);
+      let tierWidth = (20 - i * 4) * s;
+      ctx.fillStyle = (i % 2 === 0) ? color : '#0b3818';
+      ctx.beginPath();
+      ctx.moveTo(0, tierY - 16 * s);
+      ctx.lineTo(-tierWidth, tierY);
+      ctx.lineTo(tierWidth, tierY);
+      ctx.fill();
+    }
+  } else if (type === 'short_pine') {
+    ctx.fillStyle = '#1c1008';
+    ctx.fillRect(-2 * s, -6 * s, 4 * s, 8 * s);
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    ctx.moveTo(0, -30 * s);
+    ctx.lineTo(-16 * s, -8 * s);
+    ctx.lineTo(16 * s, -8 * s);
+    ctx.fill();
+    ctx.fillStyle = '#0e401b';
+    ctx.fillRect(-10 * s, -16 * s, 20 * s, 4 * s);
+  } else if (type === 'round_aspen') {
+    ctx.fillStyle = '#e5e7eb';
+    ctx.fillRect(-1.5 * s, -16 * s, 3 * s, 18 * s);
+    ctx.fillStyle = color;
+    ctx.fillRect(-12 * s, -38 * s, 24 * s, 22 * s);
+    ctx.fillStyle = '#854d0e';
+    ctx.fillRect(-8 * s, -42 * s, 16 * s, 6 * s);
+    ctx.fillRect(-10 * s, -24 * s, 20 * s, 4 * s);
+  } else if (type === 'bush') {
+    ctx.fillStyle = color;
+    ctx.fillRect(-12 * s, -12 * s, 24 * s, 12 * s);
+    ctx.fillStyle = '#14532d';
+    ctx.fillRect(-8 * s, -16 * s, 16 * s, 6 * s);
+  } else if (type === 'birch') {
+    // Slender white birch trunk with black notches and high autumn foliage
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillRect(-1.5 * s, -22 * s, 3 * s, 24 * s);
+    ctx.fillStyle = '#0f172a';
+    ctx.fillRect(-1.5 * s, -18 * s, 3 * s, 2 * s);
+    ctx.fillRect(-1.5 * s, -10 * s, 3 * s, 2 * s);
+    ctx.fillStyle = '#f59e0b';
+    ctx.fillRect(-10 * s, -42 * s, 20 * s, 16 * s);
+    ctx.fillRect(-6 * s, -46 * s, 12 * s, 6 * s);
+    ctx.fillStyle = '#b45309';
+    ctx.fillRect(-12 * s, -32 * s, 24 * s, 4 * s);
+  } else if (type === 'oak') {
+    // Wide branching oak trunk with sprawling multi-block foliage
+    ctx.fillStyle = '#451a03';
+    ctx.fillRect(-3 * s, -12 * s, 6 * s, 14 * s);
+    ctx.fillRect(-6 * s, -16 * s, 3 * s, 6 * s);
+    ctx.fillRect(3 * s, -18 * s, 3 * s, 8 * s);
+    ctx.fillStyle = color;
+    ctx.fillRect(-18 * s, -34 * s, 36 * s, 18 * s);
+    ctx.fillRect(-14 * s, -42 * s, 28 * s, 10 * s);
+    ctx.fillStyle = '#166534';
+    ctx.fillRect(-16 * s, -24 * s, 32 * s, 4 * s);
+  } else if (type === 'pine_dead') {
+    // Rugged dead alpine snag tree with stark bare branches
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(-2 * s, -26 * s, 4 * s, 28 * s);
+    ctx.fillRect(-10 * s, -20 * s, 9 * s, 2 * s);
+    ctx.fillRect(1 * s, -16 * s, 10 * s, 2 * s);
+    ctx.fillRect(-8 * s, -10 * s, 7 * s, 2 * s);
+    ctx.fillRect(1 * s, -24 * s, 6 * s, 2 * s);
+  }
+  ctx.restore();
+}
+
+function drawRealisticBikeAndRider(x, y, z, lean, pedal) {
+  ctx.save();
+  ctx.translate(Math.round(x), Math.round(y - z));
+
+  if (z > 0) {
+    ctx.fillStyle = '#000';
+    ctx.fillRect(-12, Math.round(z + 12), 24, 4);
+  }
+
+  ctx.rotate(lean);
+
+  // Flat Retro Bike Chassis
+  ctx.fillStyle = '#111827'; ctx.fillRect(-5, 4, 10, 16);
+  ctx.fillStyle = '#374151'; ctx.fillRect(-3, 6, 6, 12);
+  ctx.fillStyle = '#111827'; ctx.fillRect(-4, -28, 8, 14);
+
+  ctx.fillStyle = '#8a40ff'; ctx.fillRect(-2, -8, 4, 18);
+  ctx.fillStyle = '#6b21a8'; ctx.fillRect(-4, 4, 8, 4);
+
+  ctx.fillStyle = '#facc15'; ctx.fillRect(-20, -24, 40, 4);
+
+  let legOffset = Math.sin(pedal) * 6;
+  ctx.fillStyle = '#374151'; 
+  ctx.fillRect(-12, Math.round(-4 + legOffset), 6, 6);
+  ctx.fillRect(6, Math.round(-4 - legOffset), 6, 6);
+
+  ctx.fillStyle = '#5e2ca5'; ctx.fillRect(-11, -38, 22, 20);
+  ctx.fillStyle = '#1e1b4b'; ctx.fillRect(-7, -36, 14, 12);
+  ctx.fillStyle = '#facc15'; ctx.fillRect(-2, -34, 4, 8);
+
+  ctx.fillStyle = '#eab308'; ctx.fillRect(-8, -48, 16, 10);
+  ctx.fillStyle = '#000'; ctx.fillRect(-6, -50, 12, 3); ctx.fillRect(-8, -44, 16, 3);
+
+  ctx.restore();
+}
+
+function render() {
+  ctx.save();
+  if (player.screenShake > 0) ctx.translate((Math.random() - 0.5) * 8, (Math.random() - 0.5) * 8);
+
+  // Flat Retro Banded Sky Shader
+  ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, canvas.width, 45);
+  ctx.fillStyle = '#0284c7'; ctx.fillRect(0, 45, canvas.width, 50);
+  ctx.fillStyle = '#f97316'; ctx.fillRect(0, 95, canvas.width, 50);
+  ctx.fillStyle = '#fde047'; ctx.fillRect(0, 145, canvas.width, horizonY - 145);
+
+  // Flat Retro Clouds
+  ctx.fillStyle = '#fff';
+  clouds.forEach(c => {
+    let cx = Math.round(c.x);
+    let cy = Math.round(c.y);
+    ctx.fillRect(cx, cy, Math.round(36 * c.scale), Math.round(12 * c.scale));
+    ctx.fillRect(cx + Math.round(8 * c.scale), cy - Math.round(6 * c.scale), Math.round(20 * c.scale), Math.round(6 * c.scale));
+  });
+
+  // REALISTIC RETRO PIKES PEAK SILHOUETTE
+  let mtnProgress = Math.min(1, distanceTraveled / 120);
+  let pikesScale = 1 + (mtnProgress * 0.35);
+  let pikesYOffset = mtnProgress * 18;
+
+  ctx.save();
+  ctx.translate(canvas.width / 2, horizonY + pikesYOffset);
+  ctx.scale(pikesScale, pikesScale);
+  ctx.translate(-canvas.width / 2, -horizonY);
+
+  // Distant Rampart / Front Range Foothills
+  ctx.fillStyle = '#1e293b';
+  ctx.beginPath();
+  ctx.moveTo(-40, horizonY);
+  ctx.lineTo(-10, horizonY - 35);
+  ctx.lineTo(40, horizonY - 25);
+  ctx.lineTo(90, horizonY - 50);
+  ctx.lineTo(160, horizonY - 30);
+  ctx.lineTo(260, horizonY - 65);
+  ctx.lineTo(340, horizonY - 20);
+  ctx.lineTo(400, horizonY);
+  ctx.fill();
+
+  // Natural Pikes Peak Massive Profile (Featuring Almagre, Summit, and Bottomless Pit Ridge)
+  ctx.fillStyle = '#334155';
+  ctx.beginPath();
+  ctx.moveTo(-20, horizonY);
+  ctx.lineTo(30, horizonY - 50);   // Mount Almagre Shoulder
+  ctx.lineTo(70, horizonY - 45);
+  ctx.lineTo(110, horizonY - 80);  // Bottomless Pit East Wall
+  ctx.lineTo(145, horizonY - 128); // PIKES PEAK SUMMIT FLAT TOP (14,115 ft)
+  ctx.lineTo(175, horizonY - 128);
+  ctx.lineTo(215, horizonY - 95);  // West Ridge
+  ctx.lineTo(260, horizonY - 105); // Sentinel Point Peak
+  ctx.lineTo(320, horizonY - 45);
+  ctx.lineTo(380, horizonY);
+  ctx.fill();
+
+  // Rugged Rock Face Chasm / Shading
+  ctx.fillStyle = '#1e293b';
+  ctx.beginPath();
+  ctx.moveTo(145, horizonY - 128);
+  ctx.lineTo(125, horizonY - 70);
+  ctx.lineTo(160, horizonY - 50);
+  ctx.lineTo(175, horizonY - 128);
+  ctx.fill();
+
+  // Retro Dithered Snowcap (Pikes Peak Summit Snow fields)
+  ctx.fillStyle = '#f8fafc';
+  ctx.fillRect(145, horizonY - 128, 30, 8);
+  ctx.fillRect(140, horizonY - 120, 15, 6);
+  ctx.fillRect(165, horizonY - 120, 18, 6);
+  ctx.fillRect(122, horizonY - 110, 12, 4);
+  ctx.fillRect(255, horizonY - 105, 12, 4);
+
+  // Flat Timberline Band
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(-20, horizonY - 12, 420, 12);
+
+  ctx.restore();
+
+  // Retro Banded Grass Field
+  ctx.fillStyle = '#1c3d19'; ctx.fillRect(0, horizonY, canvas.width, 60);
+  ctx.fillStyle = '#143012'; ctx.fillRect(0, horizonY + 60, canvas.width, 120);
+  ctx.fillStyle = '#071406'; ctx.fillRect(0, horizonY + 180, canvas.width, canvas.height - (horizonY + 180));
+
+  grassTufts.forEach(g => {
+    ctx.fillStyle = g.color;
+    ctx.fillRect(Math.round(g.x), Math.round(g.y), Math.round(g.size), Math.round(g.size));
+  });
+
+  // Flat Dirt Trail Shader
+  ctx.fillStyle = '#4a2e16';
+  ctx.beginPath();
+  let topWidth = 22, topX = canvas.width / 2;
+  ctx.moveTo(topX - topWidth / 2, horizonY);
+  ctx.lineTo(topX + topWidth / 2, horizonY);
+
+  let bottomWidth = 240, bottomX = canvas.width / 2 + trackCurve * 40;
+  ctx.lineTo(bottomX + bottomWidth / 2, canvas.height);
+  ctx.lineTo(bottomX - bottomWidth / 2, canvas.height);
+  ctx.fill();
+
+  ctx.strokeStyle = '#2b180a';
+  ctx.lineWidth = 4;
+  ctx.stroke();
+
+  let renderables = [];
+  obstacles.forEach(o => renderables.push({...o, kind: 'obstacle'}));
+  trees.forEach(t => renderables.push({...t, kind: 'tree'}));
+  renderables.sort((a, b) => a.y - b.y);
+
+  renderables.forEach(item => {
+    let progress = (item.y - horizonY) / (canvas.height - horizonY);
+    if (progress < 0) return;
+
+    let currentTrackWidth = 20 + progress * 220;
+    let currentTrackCenterX = canvas.width / 2 + Math.sin(item.y * 0.01) * trackCurve * 30;
+    let screenX = currentTrackCenterX + (item.xOffset * currentTrackWidth);
+    let scale = 0.35 + progress * 1.25;
+
+    if (item.kind === 'tree') {
+      drawDetailedTree(screenX, item.y, scale, item.color, item.type, item.scaleMult);
+    } else if (item.kind === 'obstacle') {
+      let rx = Math.round(screenX);
+      let ry = Math.round(item.y);
+      if (item.type === 'rock') {
+        ctx.fillStyle = '#475569'; ctx.fillRect(rx - Math.round(10 * scale), ry - Math.round(6 * scale), Math.round(20 * scale), Math.round(12 * scale));
+        ctx.fillStyle = '#94a3b8'; ctx.fillRect(rx - Math.round(6 * scale), ry - Math.round(4 * scale), Math.round(8 * scale), Math.round(4 * scale));
+      } else if (item.type === 'pothole') {
+        ctx.fillStyle = '#180d06'; ctx.fillRect(rx - Math.round(11 * scale), ry - Math.round(5 * scale), Math.round(22 * scale), Math.round(10 * scale));
+      } else if (item.type === 'jump') {
+        ctx.fillStyle = '#facc15'; ctx.fillRect(rx - Math.round(14 * scale), ry - Math.round(4 * scale), Math.round(28 * scale), Math.round(8 * scale));
+        ctx.fillStyle = '#ca8a04'; ctx.fillRect(rx - Math.round(14 * scale), ry, Math.round(28 * scale), Math.round(4 * scale));
+      } else if (item.type === 'coin') {
+        ctx.fillStyle = '#8a40ff'; ctx.fillRect(rx - Math.round(7 * scale), ry - Math.round(11 * scale), Math.round(14 * scale), Math.round(14 * scale));
+        ctx.fillStyle = '#facc15'; ctx.fillRect(rx - Math.round(4 * scale), ry - Math.round(8 * scale), Math.round(8 * scale), Math.round(8 * scale));
+      }
+    }
+  });
+
+  drawRealisticBikeAndRider(player.x, player.y, player.z, player.leanAngle, player.pedalAngle);
+
+  popups.forEach(p => {
+    ctx.save();
+    ctx.globalAlpha = p.alpha;
+    ctx.fillStyle = p.color;
+    ctx.font = '9px "Press Start 2P"';
+    ctx.textAlign = 'center';
+    ctx.fillText(p.text, Math.round(p.x), Math.round(p.y));
+    ctx.restore();
+  });
+
+  if (player.flashRed > 0) {
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+  }
+
+  ctx.restore();
+}
+
+function loop() {
+  update();
+  render();
+  if (gameState === 'PLAYING') requestAnimationFrame(loop);
+}
+
+function endGame(crashed) {
+  gameState = 'ENDED';
+  clearInterval(musicInterval);
+  document.getElementById('end-screen').classList.remove('hidden');
+  document.getElementById('final-score').innerText = score;
+  document.getElementById('final-rocks').innerText = rockHits;
+  
+  if (crashed) {
+    document.getElementById('end-title').innerText = 'CRASHED!';
+    document.getElementById('final-rank').innerText = 'Wiped Out';
+  } else {
+    document.getElementById('end-title').innerText = 'RUN COMPLETE!';
+    let rank = 'Autumn Cruiser';
+    if (score > 2000) rank = 'Pikes Peak Legend';
+    else if (rockHits === 0) rank = 'Flawless Trail Master';
+    document.getElementById('final-rank').innerText = rank;
+  }
+}
+</script>
+</body>
+</html>
